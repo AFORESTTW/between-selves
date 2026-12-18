@@ -5,7 +5,10 @@
 
 ## 目前位置
 
-第一階段 · 4-6 本機測試完成 → 下一步 5 部署（等落決定 repo 名稱）
+第一階段 · 5 部署完成 ✅ → 下一步：落用手機實測、6 QR code
+
+**網址：https://aforesttw.github.io/between-selves/**
+repo：https://github.com/AFORESTTW/between-selves（public，`main` 根目錄發布 Pages）
 
 ## 已完成
 
@@ -43,11 +46,17 @@
   - 新增 `tools/serve.py`（支援 Range 的本機伺服器），本機測試一律用它
   - 驗證：拖到約 70% → 播放位置 3:36 ✓
 
+- [x] 5 部署（2026-12-19）
+  - git 作者只設在這個 repo：`AFORESTTW` ＋ GitHub 匿名 noreply email（不公開真實 email）
+  - 第一個 commit「第一階段：匯入同學作品，準備上線」，tag `v3`（已 push）
+  - Pages 建置成功；線上驗證：首頁 200、catalog 3 歌單 18 首、39 個媒體檔全 200、Range 206（可拖動）
+  - 內建瀏覽器實測線上版：播放、拖動進度條到 1:51 ✓
+
 ## 下一步
 
-1. 第 5 節部署：先問 repo 名稱 → 給落看上傳清單與總大小 → `git init`、commit、`gh repo create … --public` → 開 Pages
-2. 手機實測：落的手機連不到本機（區網），改成**上線後直接用手機開 GitHub Pages 網址測**
-3. 第 6 節 QR code：需要安裝 `segno`（純 Python、免其他套件）→ 先問落
+1. 落用手機實測線上網址（CLAUDE.md 第 1 節、第 10 節清單），含 `#haptics` 觸覺測試頁
+2. 第 6 節 QR code：需要安裝 `segno`（純 Python、免其他套件）→ 先問落
+3. 同學補交後依「新增歌曲的方法」加入 → commit、push（Pages 會自動更新）
 
 ## 本機測試
 
