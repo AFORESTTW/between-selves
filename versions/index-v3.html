@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e10">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<title>展覽聆聽頁 v3</title>
+<meta name="claude:search" content="A phone-first music listening page for an exhibition, modeled on a streaming app. Visitors pick one of three playlists, tap tracks to play them while staying on the playlist, scrub from the mini player, and open a full player that shows the creator bio, concept and message. Dark theme with album-colored gradients and push and sheet transitions.">
+<style>
+/* =========================================================
+   視覺風格變數 —— 之後拿到視覺風格，主要改這一區
+   ========================================================= */
+:root{
+  --bg:#0e0e10; --surface:#18181c; --surface-2:#232329;
+  --text:#f3f2ef; --text-2:#a3a3aa; --line:rgba(255,255,255,.08);
+  --accent:#efe8d8; --accent-ink:#141414;
+  --album:#3e5a6b;
+  --radius:16px; --radius-s:8px;
+  --font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  --mini-h:64px;
+  --ease-sheet:cubic-bezier(.32,.72,0,1);   /* iOS / Spotify 的抽屜曲線 */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{font-family:var(--font);color:var(--text);background:var(--bg);font-size:16px;line-height:1.55;
+  min-height:100dvh;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none;overflow-x:clip}
+img{display:block;-webkit-touch-callout:none;user-select:none;-webkit-user-drag:none}
+svg{display:block}
+[hidden]{display:none!important}
+html.lock,html.lock body{overflow:hidden}
+
+/* 所有可以點的東西 */
+[data-act]{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  user-select:none;-webkit-user-select:none;outline:none}
+[data-act]:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.tap{transition:transform .12s ease,background-color .12s ease,opacity .12s ease}
+.tap:active{transform:scale(.97);opacity:.85}
+/* iOS 觸覺：疊在按鈕上的透明開關（見 JS 的 Haptics） */
+.hx{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:5;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;border-radius:inherit}
+
+/* ---------- 載入畫面 ---------- */
+#splash{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:22px;background:var(--bg);transition:opacity .5s ease,visibility .5s}
+#splash.done{opacity:0;visibility:hidden}
+.splash-mark{width:84px;height:84px;border-radius:22px;background:linear-gradient(135deg,#3e5a6b,#9a5a38 55%,#4b3b78);
+  display:grid;place-items:center;animation:breathe 2.4s ease-in-out infinite}
+.splash-mark svg{width:40px;height:40px;color:#fff;opacity:.92}
+@keyframes breathe{50%{transform:scale(1.05);filter:brightness(1.12)}}
+.splash-title{font-size:20px;font-weight:700;letter-spacing:.06em}
+.splash-bar{width:140px;height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+.splash-bar i{display:block;height:100%;background:var(--text);transform-origin:left;transform:scaleX(0);transition:transform .35s ease}
+.splash-hint{position:absolute;bottom:calc(36px + var(--safe-b));font-size:13px;color:var(--text-2);display:flex;gap:8px;align-items:center}
+.splash-hint svg{width:16px;height:16px}
+.splash-error{font-size:14px;color:var(--text-2);text-align:center;padding:0 32px}
+.splash-error button{margin-top:12px;padding:10px 20px;border-radius:99px;background:var(--surface-2);color:var(--text);border:0;font:inherit}
+
+/* ---------- 頁面容器（推入／返回動畫用） ---------- */
+main{overflow-x:clip}
+.page{background:var(--bg);min-height:100dvh;padding-bottom:calc(24px + var(--safe-b))}
+.has-mini .page{padding-bottom:calc(var(--mini-h) + 28px + var(--safe-b))}
+.page.moving{box-shadow:-12px 0 30px rgba(0,0,0,.45)}
+
+/* ---------- 首頁 ---------- */
+.home-head{padding:calc(40px + var(--safe-t)) 22px 18px;
+  background:radial-gradient(120% 80% at 0% 0%,rgba(110,130,140,.35),transparent 60%)}
+.eyebrow{font-size:13px;color:var(--text-2);letter-spacing:.12em}
+.home-head h1{font-size:32px;line-height:1.2;font-weight:800;margin:6px 0 12px;letter-spacing:.02em}
+.home-intro{font-size:15px;color:var(--text-2);white-space:pre-line}
+.section-label{font-size:20px;font-weight:700;padding:18px 22px 12px}
+.album-list{display:flex;flex-direction:column;gap:12px;padding:0 16px}
+.album-card{display:flex;align-items:center;gap:14px;width:100%;padding:10px;border-radius:var(--radius);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--album) 45%,var(--surface)) 0%,var(--surface) 75%)}
+.album-card img{width:104px;height:104px;border-radius:var(--radius-s);object-fit:cover;flex:none;background:var(--surface-2);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.album-card-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.album-card-sub{font-size:12px;color:var(--text-2);letter-spacing:.1em}
+.album-card-title{font-size:18px;font-weight:700;line-height:1.3}
+.meta{font-size:13px;color:var(--text-2)}
+.chev{width:20px;height:20px;color:var(--text-2);flex:none;margin-right:4px}
+.foot{padding:36px 22px 8px;font-size:12px;color:var(--text-2);text-align:center;opacity:.8}
+
+/* ---------- 歌單頁 ---------- */
+.album-topbar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:8px;
+  padding:calc(6px + var(--safe-t)) 8px 6px;transition:background-color .2s}
+.album-topbar.solid{background:color-mix(in srgb,var(--album) 55%,#0e0e10);box-shadow:0 1px 0 var(--line)}
+.tb-title{font-weight:700;font-size:16px;opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.album-topbar.solid .tb-title{opacity:1}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
+.icon-btn svg{width:26px;height:26px}
+.icon-btn.round-bg{background:rgba(0,0,0,.28)}
+.album-topbar.solid .icon-btn.round-bg{background:transparent}
+.album-hero{padding:calc(64px + var(--safe-t)) 22px 8px;
+  background:linear-gradient(180deg,var(--album) 0%,color-mix(in srgb,var(--album) 35%,var(--bg)) 55%,var(--bg) 100%)}
+.album-hero-cover{width:min(62vw,260px);aspect-ratio:1;margin:0 auto 22px;border-radius:var(--radius-s);object-fit:cover;box-shadow:0 18px 40px rgba(0,0,0,.45);background:var(--surface-2)}
+.album-hero h1{font-size:26px;line-height:1.25;font-weight:800}
+.album-sub{font-size:13px;color:var(--text-2);letter-spacing:.1em;margin-bottom:2px}
+.album-desc{font-size:14px;color:color-mix(in srgb,var(--text) 78%,transparent);margin-top:8px;white-space:pre-line}
+.album-actions{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.play-big{width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.play-big svg{width:26px;height:26px}
+.tracks{list-style:none;padding:8px 8px 0}
+.track{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:8px;border-radius:12px}
+.track{transition:background-color .15s}
+.track.pressed{background:var(--surface)}
+.album-card{transition:transform .15s ease,opacity .15s ease}
+.album-card.pressed{transform:scale(.98);opacity:.85}
+.track-thumb{position:relative;width:52px;height:52px;border-radius:6px;overflow:hidden;background:var(--surface-2)}
+.track-thumb img{width:100%;height:100%;object-fit:cover}
+.track-text{min-width:0;display:flex;flex-direction:column}
+.track-title{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-artist{font-size:14px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-dur{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums;padding-right:6px}
+.track.current .track-title{color:var(--accent)}
+.eq{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;gap:3px;padding-bottom:14px;background:rgba(0,0,0,.45)}
+.track.current .eq{display:flex}
+.eq i{width:4px;height:14px;background:var(--accent);border-radius:2px;transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
+body:not(.is-playing) .eq i{animation-play-state:paused}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
+/* ---------- 迷你播放列 ---------- */
+#mini{position:fixed;left:8px;right:8px;bottom:calc(8px + var(--safe-b));z-index:20;height:var(--mini-h);
+  display:flex;align-items:center;gap:4px;padding:0 6px 0 0;border-radius:12px;overflow:hidden;touch-action:none;
+  background:color-mix(in srgb,var(--album) 60%,#1a1a1e);box-shadow:0 10px 30px rgba(0,0,0,.45);
+  transition:transform .45s var(--ease-sheet),opacity .3s,background-color .4s}
+#mini.away{transform:translateY(150%);opacity:0;pointer-events:none}
+#mini.under{transform:translateY(-30px);opacity:0;pointer-events:none}
+#mini.dragging{transition:none}
+.mini-open{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:100%;padding-left:8px}
+#mini img{width:48px;height:48px;border-radius:6px;object-fit:cover;flex:none;background:var(--surface-2)}
+.mini-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.mini-title{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-artist{font-size:13px;color:color-mix(in srgb,var(--text) 70%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.mini-text.swap{animation:miniSwap .35s ease}
+@keyframes miniSwap{from{opacity:0;transform:translateX(14px)}}
+.mini-progress{position:absolute;left:8px;right:8px;bottom:0;height:2px;background:rgba(255,255,255,.18);border-radius:2px;transition:height .15s}
+.mini-progress i{display:block;height:100%;width:0;background:var(--text);border-radius:2px}
+#mini.scrubbing .mini-progress{height:5px}
+#mini.scrubbing .mini-artist{color:var(--text)}
+
+/* ---------- 全螢幕播放器（由下往上推） ---------- */
+#player{position:fixed;inset:0;z-index:30;transform:translateY(100%);visibility:hidden;
+  transition:transform .5s var(--ease-sheet),visibility 0s linear .5s}
+#player.open{transform:none;visibility:visible;transition:transform .5s var(--ease-sheet),visibility 0s}
+#player.dragging,#player.instant{transition:none}
+.player-bg{position:absolute;inset:0;background:
+  linear-gradient(180deg,color-mix(in srgb,var(--album) 85%,#000) 0%,color-mix(in srgb,var(--album) 35%,#0b0b0d) 48%,#0b0b0d 85%);
+  transition:background .5s}
+.player-scroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:calc(4px + var(--safe-t)) 22px calc(28px + var(--safe-b))}
+.player-top{display:flex;align-items:center;justify-content:space-between;margin:0 -10px}
+.player-top-text{text-align:center;min-width:0;line-height:1.3}
+.player-top-text small{display:block;font-size:11px;letter-spacing:.14em;color:color-mix(in srgb,var(--text) 70%,transparent)}
+.player-top-text span{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.player-cover-wrap{margin:20px auto 26px;width:100%;max-width:420px;aspect-ratio:1}
+#p-cover{width:100%;height:100%;object-fit:cover;border-radius:10px;box-shadow:0 24px 50px rgba(0,0,0,.5);background:var(--surface-2);transition:scale .35s ease}
+body:not(.is-playing) #p-cover{scale:.92}
+.player-meta h2{font-size:23px;line-height:1.3;font-weight:800}
+.player-meta p{font-size:16px;color:color-mix(in srgb,var(--text) 72%,transparent)}
+
+/* 進度條：整條都可以按、可以拖 */
+.pbar{margin-top:14px;height:32px;display:flex;align-items:center;touch-action:none;cursor:pointer}
+.pbar-track{position:relative;width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.22);transition:height .15s}
+.pbar-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--text);border-radius:4px}
+.pbar-knob{position:absolute;top:50%;left:0;width:12px;height:12px;border-radius:50%;background:var(--text);transform:translate(-50%,-50%);transition:width .15s,height .15s}
+.pbar.active .pbar-track{height:6px}
+.pbar.active .pbar-knob{width:18px;height:18px}
+.times{display:flex;justify-content:space-between;font-size:12px;color:color-mix(in srgb,var(--text) 65%,transparent);font-variant-numeric:tabular-nums;margin-top:-4px}
+.controls{display:flex;align-items:center;justify-content:center;gap:34px;margin:14px 0 30px}
+.controls .icon-btn svg{width:34px;height:34px}
+.play-main{width:74px;height:74px;border-radius:50%;background:var(--text);color:#111;display:grid;place-items:center}
+.play-main svg{width:32px;height:32px}
+.loading::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid transparent;border-top-color:var(--text);animation:spin .8s linear infinite;opacity:.7}
+@keyframes spin{to{transform:rotate(360deg)}}
+.info-cards{display:flex;flex-direction:column;gap:12px}
+.info-card{border-radius:var(--radius);padding:18px 18px 20px;background:color-mix(in srgb,var(--album) 30%,#16161a)}
+.info-card h3{font-size:13px;font-weight:700;letter-spacing:.12em;color:color-mix(in srgb,var(--text) 70%,transparent);margin-bottom:10px}
+.info-name{font-size:20px;font-weight:800;margin-bottom:6px}
+.info-card p{font-size:16px;line-height:1.75;white-space:pre-line}
+.info-card.lead{background:color-mix(in srgb,var(--album) 55%,#16161a)}
+.info-card.lead p{font-size:18px;font-weight:600;line-height:1.6}
+
+#toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));z-index:60;transform:translate(-50%,20px);opacity:0;
+  background:#f3f2ef;color:#111;font-size:14px;padding:10px 16px;border-radius:10px;pointer-events:none;
+  transition:opacity .25s,transform .25s;max-width:86vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 觸覺測試頁（網址加 #haptics） ---------- */
+#hxtest{position:fixed;inset:0;z-index:90;background:var(--bg);overflow-y:auto;padding:calc(20px + var(--safe-t)) 20px calc(30px + var(--safe-b))}
+#hxtest h2{font-size:22px;margin-bottom:6px}
+#hxtest .env{font-size:12px;color:var(--text-2);background:var(--surface);border-radius:10px;padding:10px 12px;margin:12px 0 18px;word-break:break-all;line-height:1.7}
+.hx-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.hx-row p{flex:1;font-size:14px;line-height:1.5}
+.hx-row p b{display:block;font-size:15px}
+.hx-btn{flex:none;min-width:96px;height:44px;border-radius:22px;background:var(--surface-2);display:grid;place-items:center;font-size:14px;font-weight:600}
+.hx-switch{flex:none;width:64px;display:grid;place-items:center}
+.hx-log{font-size:12px;color:var(--text-2);margin-top:14px;white-space:pre-line}
+
+@media (min-width:700px){
+  .page>*,.album-topbar{max-width:560px;margin-left:auto;margin-right:auto}
+  #mini{max-width:544px;margin:0 auto}
+  .player-scroll{padding-left:max(22px,calc(50% - 260px));padding-right:max(22px,calc(50% - 260px))}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="splash" role="status" aria-live="polite">
+  <div class="splash-mark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 17.5a3.5 3.5 0 1 1-2-3.16V5.5l12-2.5v11.5a3.5 3.5 0 1 1-2-3.16V7.1L9 8.77z"/></svg></div>
+  <div class="splash-title" id="splash-title">展覽聆聽頁</div>
+  <div class="splash-bar"><i id="splash-bar"></i></div>
+  <div class="splash-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg>建議配戴耳機聆聽</div>
+</div>
+
+<main id="app">
+  <section id="view-home" class="page" hidden></section>
+  <section id="view-album" class="page" hidden></section>
+</main>
+
+<!-- 迷你播放列：點一下打開播放器／左右拖動調進度／往上滑打開播放器 -->
+<div id="mini" class="away" hidden>
+  <div class="mini-open" data-act="open-player" data-nohx="1" role="button" tabindex="0" aria-label="打開播放器">
+    <img id="m-cover" alt="">
+    <span class="mini-text" id="m-text"><span class="mini-title" id="m-title"></span><span class="mini-artist" id="m-artist"></span></span>
+  </div>
+  <div class="icon-btn" data-act="toggle" id="m-play" role="button" tabindex="0" aria-label="播放/暫停"></div>
+  <div class="mini-progress"><i id="m-bar"></i></div>
+</div>
+
+<div id="player" aria-hidden="true">
+  <div class="player-bg"></div>
+  <div class="player-scroll" id="player-scroll">
+    <div class="player-top">
+      <div class="icon-btn tap" data-act="close-player" role="button" tabindex="0" aria-label="收合播放器">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <div class="player-top-text"><small>正在播放</small><span id="p-album"></span></div>
+      <span class="icon-btn" aria-hidden="true"></span>
+    </div>
+    <div class="player-cover-wrap"><img id="p-cover" alt=""></div>
+    <div class="player-meta"><h2 id="p-title"></h2><p id="p-artist"></p></div>
+    <div class="pbar" id="p-bar" role="slider" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+      <div class="pbar-track"><i class="pbar-fill" id="p-fill"></i><b class="pbar-knob" id="p-knob"></b></div>
+    </div>
+    <div class="times"><span id="p-cur">0:00</span><span id="p-dur">0:00</span></div>
+    <div class="controls">
+      <div class="icon-btn tap" data-act="prev" role="button" tabindex="0" aria-label="上一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5.5v13L9.5 12z"/></svg></div>
+      <div class="play-main tap" data-act="toggle" id="p-play" role="button" tabindex="0" aria-label="播放/暫停"></div>
+      <div class="icon-btn tap" data-act="next" role="button" tabindex="0" aria-label="下一首"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5.5v13L14.5 12z"/></svg></div>
+    </div>
+    <section class="info-cards">
+      <article class="info-card" id="c-bio"><h3 data-label="bio"></h3><div class="info-name" id="p-artist2"></div><p id="p-bio"></p></article>
+      <article class="info-card" id="c-concept"><h3 data-label="concept"></h3><p id="p-concept"></p></article>
+      <article class="info-card lead" id="c-message"><h3 data-label="message"></h3><p id="p-message"></p></article>
+    </section>
+  </div>
+</div>
+
+<!-- 觸覺測試頁：網址最後加 #haptics 打開 -->
+<div id="hxtest" hidden>
+  <h2>觸覺回饋測試</h2>
+  <p class="meta">每一列各按一下，記下哪幾個手機有震。</p>
+  <div class="env" id="hx-env"></div>
+  <div class="hx-row"><p><b>1. 真正的系統開關</b>直接用手指撥。這個不震 → 這台手機／這個瀏覽器本身沒有網頁觸覺</p><span class="hx-switch"><input type="checkbox" switch id="hx-real"></span></div>
+  <div class="hx-row"><p><b>2. 透明開關疊在按鈕上</b>v2 正式採用的做法</p><div class="hx-btn" data-act="hx-test" data-m="overlay" role="button" tabindex="0">按我</div></div>
+  <div class="hx-row"><p><b>3. 程式點擊開關</b>v1 用的做法（iOS 26.4 以前有效）</p><div class="hx-btn" data-act="hx-test" data-m="label" role="button" tabindex="0" data-nohx="1">按我</div></div>
+  <div class="hx-row"><p><b>4. navigator.vibrate</b>Android 用的正式做法</p><div class="hx-btn" data-act="hx-test" data-m="vibrate" role="button" tabindex="0" data-nohx="1">按我</div></div>
+  <div class="hx-log" id="hx-log"></div>
+  <div style="margin-top:22px"><div class="hx-btn" data-act="hx-close" role="button" tabindex="0" style="width:100%">回到聆聽頁</div></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<audio id="audio" preload="none" playsinline></audio>
+
+<script>
+{
+/* =========================================================
+   設定
+   ========================================================= */
+const CONFIG = {
+  CATALOG_URL: 'data/catalog.json',
+  MIN_SPLASH_MS: 2000,
+  MAX_SPLASH_MS: 8000,
+  AUTO_NEXT: true,
+  HAPTICS: true,
+  PUSH_MS: 420,              // 歌單頁推入／返回的時間
+  IOS_OVERLAY: true,         // iOS 觸覺用的透明開關；若發現影響捲動，改成 false 即可關掉
+};
+const LABELS = { bio:'創作者簡介', concept:'創作理念', message:'想表達的事' };
+
+/* =========================================================
+   觸覺回饋 Haptics
+   Android：navigator.vibrate()（正式 API）
+   iOS：Safari 沒有震動 API，只有「手指撥動系統開關」時會震一下。
+     ‧ 做法 A（v2 主要）：在每個按鈕上蓋一個看不見的 <input type=checkbox switch>，
+       手指其實是直接按在開關上 → 由系統自己震。
+     ‧ 做法 B（v1）：用程式點擊隱藏開關。iOS 26.5 起被 Apple 擋掉，只留給舊系統。
+   ========================================================= */
+const Haptics = (() => {
+  const ua = navigator.userAgent;
+  const isIOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const canVibrate = !isIOS && typeof navigator.vibrate === 'function';
+  const PATTERN = { light: 10, medium: 18, heavy: [14, 50, 14] };
+  function arm(root = document) {
+    if (!isIOS || !CONFIG.HAPTICS || !CONFIG.IOS_OVERLAY) return;
+    root.querySelectorAll('[data-act]:not([data-hx]):not([data-nohx])').forEach(el => {
+      el.dataset.hx = '1';
+      const s = document.createElement('input');
+      s.type = 'checkbox'; s.setAttribute('switch', ''); s.className = 'hx';
+      s.tabIndex = -1; s.setAttribute('aria-hidden', 'true');
+      el.appendChild(s);
+    });
+  }
+  function programmatic() {
+    const label = document.createElement('label');
+    label.setAttribute('aria-hidden', 'true'); label.style.display = 'none';
+    const input = document.createElement('input');
+    input.type = 'checkbox'; input.setAttribute('switch', '');
+    label.appendChild(input); document.head.appendChild(label);
+    label.click(); label.remove();
+  }
+  // e：觸發這次的事件。若手指本來就按在透明開關上，系統已經震過，不用再補
+  function fire(kind = 'light', e) {
+    if (!CONFIG.HAPTICS) return;
+    try {
+      if (canVibrate) { navigator.vibrate(PATTERN[kind] ?? 10); return; }
+      if (isIOS && !(e && e.target && e.target.classList && e.target.classList.contains('hx'))) programmatic();
+    } catch (_) {}
+  }
+  return { fire, arm, programmatic, isIOS, canVibrate };
+})();
+window.Haptics = Haptics;
+
+/* =========================================================
+   小工具
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = sec => { if (!isFinite(sec) || sec < 0) return '–:––'; sec = Math.floor(sec); return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ICON = {
+  play:  '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
+  back:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  chev:  '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+};
+// 播放鍵的圖示只在狀態改變時換，避免把按鈕上的透明開關一起洗掉
+function setIcon(el, name) { if (!el || el.dataset.icon === name) return; const hx = el.querySelector('.hx'); el.innerHTML = ICON[name]; if (hx) el.appendChild(hx); el.dataset.icon = name; }
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+
+/* =========================================================
+   狀態
+   ========================================================= */
+const S = { cat:null, base:'./', albums:new Map(), album:null, index:-1, shownAlbum:undefined,
+            homeScroll:0, playerOpen:false, scrubbing:false, wantAnim:false, edgeAt:0, suppressClickUntil:0, anims:[], pending:null };
+const audio = $('#audio');
+const media = p => !p ? '' : (/^(https?:)?\/\//.test(p) ? p : S.base + p);
+const current = () => S.album ? S.album.tracks[S.index] : null;
+const totalSec = al => al.tracks.reduce((s, t) => s + (t.duration || 0), 0);
+const duration = () => isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (current()?.duration || 0);
+const ratio = () => { const d = duration(); return d ? clamp((audio.currentTime || 0) / d) : 0; };
+
+/* =========================================================
+   啟動
+   ========================================================= */
+async function boot() {
+  const t0 = performance.now();
+  const bar = $('#splash-bar');
+  const setP = p => bar.style.transform = `scaleX(${p})`;
+  let real = 0;
+  const tick = setInterval(() => setP(Math.min(real, (performance.now() - t0) / CONFIG.MIN_SPLASH_MS)), 80);
+  try {
+    const res = await fetch(CONFIG.CATALOG_URL, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    S.cat = await res.json();
+  } catch (e) {
+    clearInterval(tick); $('.splash-bar').hidden = true;
+    $('#splash').insertAdjacentHTML('beforeend', '<div class="splash-error">資料載入失敗，請確認網路連線<br><button onclick="location.reload()">重新整理</button></div>');
+    return;
+  }
+  S.base = S.cat.exhibition?.mediaBase || './';
+  S.cat.albums.forEach(a => S.albums.set(a.id, a));
+  document.title = `${S.cat.exhibition?.title || ''} · 聆聽`;
+  $('#splash-title').textContent = S.cat.exhibition?.title || '';
+  real = 0.25;
+  const covers = S.cat.albums.map(a => a.cover);
+  let done = 0;
+  await Promise.race([
+    Promise.all(covers.map(src => new Promise(r => { const i = new Image(); i.onload = i.onerror = () => { done++; real = 0.25 + 0.75 * done / covers.length; r(); }; i.src = media(src); }))),
+    sleep(CONFIG.MAX_SPLASH_MS),
+  ]);
+  real = 1;
+  const left = CONFIG.MIN_SPLASH_MS - (performance.now() - t0);
+  if (left > 0) await sleep(left);
+  setP(1); clearInterval(tick);
+  if (!history.state) history.replaceState({ d: 0 }, '', location.hash || '#/');
+  Haptics.arm();
+  render({ animate: false });
+  await sleep(150);
+  $('#splash').classList.add('done');
+}
+
+/* =========================================================
+   路由
+   #/  首頁　#/a/a1  歌單　#/a/a1/t/t03  播放器（可做成單曲 QR）　#haptics  觸覺測試
+   ========================================================= */
+function parse() {
+  if (location.hash === '#haptics') return { test: true };
+  const p = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  return p[0] === 'a' ? { album: p[1], track: p[2] === 't' ? p[3] : null } : {};
+}
+function nav(hash) { history.pushState({ d: (history.state?.d || 0) + 1 }, '', hash); render({ animate: true }); }
+function goBack(fallback) {
+  S.wantAnim = true;
+  if ((history.state?.d || 0) > 0) history.back();
+  else { history.replaceState({ d: 0 }, '', fallback); render({ animate: true }); }
+}
+// iOS 從螢幕邊緣側滑返回時，系統已經做了動畫，我們就不要再做一次
+document.addEventListener('touchstart', e => {
+  const x = e.touches[0].clientX;
+  if (x < 24 || x > innerWidth - 24) S.edgeAt = Date.now();
+}, { passive: true, capture: true });
+window.addEventListener('popstate', () => {
+  const animate = S.wantAnim || Date.now() - S.edgeAt > 900;
+  S.wantAnim = false;
+  render({ animate });
+});
+
+function render({ animate = true } = {}) {
+  if (!S.cat) return;
+  const r = parse();
+  $('#hxtest').hidden = !r.test;
+  if (r.test) { showTest(); return; }
+  const al = r.album && S.albums.get(r.album);
+  const tr = al && r.track && al.tracks.find(t => t.id === r.track);
+  if (tr) {
+    // 播放器打開時，下面那層維持原本的頁面；直接用單曲網址進來時才把歌單頁墊在下面
+    if (S.shownAlbum === undefined || (!S.playerOpen && S.shownAlbum !== al && !current())) showView(al, false);
+    if (current() !== tr) load(al, tr, false);
+    openPlayer(animate);
+    return;
+  }
+  closePlayer(animate);
+  showView(al || null, animate);
+}
+
+/* =========================================================
+   頁面切換：歌單頁從右邊推進來，返回時往右滑出（Spotify / iOS 推入）
+   ========================================================= */
+function showView(al, animate) {
+  if (S.shownAlbum === al) return;
+  if (S.pending) { S.anims.forEach(a => a.cancel()); S.pending(); }
+  const home = $('#view-home'), albumV = $('#view-album');
+  const goingIn = !!al;
+  const from = S.shownAlbum === undefined ? null : (S.shownAlbum ? albumV : home);
+  const fromScroll = window.scrollY;
+  if (S.shownAlbum === null) S.homeScroll = fromScroll;
+
+  if (al) buildAlbum(al); else buildHome();
+  const to = al ? albumV : home;
+  const toScroll = al ? 0 : S.homeScroll;
+  S.shownAlbum = al;
+
+  if (!animate || !from || from === to) {
+    if (from && from !== to) from.hidden = true;
+    to.hidden = false; window.scrollTo(0, toScroll); syncUI(); return;
+  }
+  // 把舊頁固定在原本捲動的位置，新頁正常排版，兩頁一起動
+  Object.assign(from.style, { position: 'fixed', top: (-fromScroll) + 'px', left: '0', right: '0', zIndex: goingIn ? '1' : '3' });
+  const tb = from.querySelector('.album-topbar'); if (tb) tb.style.top = fromScroll + 'px';
+  to.hidden = false; to.style.position = 'relative'; to.style.zIndex = goingIn ? '3' : '1';
+  window.scrollTo(0, toScroll);
+  (goingIn ? to : from).classList.add('moving');
+  const opt = { duration: CONFIG.PUSH_MS, easing: 'cubic-bezier(.32,.72,0,1)' };
+  const back = [{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: 'translateX(-28%)', filter: 'brightness(.5)' }];
+  const front = [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }];
+  const aFrom = from.animate(goingIn ? back : [...front].reverse(), opt);
+  const aTo = to.animate(goingIn ? front : [...back].reverse(), opt);
+  S.anims = [aFrom, aTo];
+  const clear = el => ['position','top','left','right','zIndex'].forEach(k => el.style[k] = '');
+  const cleanup = () => {
+    S.pending = null; S.anims = [];
+    from.hidden = true; clear(from); clear(to);
+    if (tb) tb.style.top = '';
+    from.classList.remove('moving'); to.classList.remove('moving');
+  };
+  S.pending = cleanup;
+  aTo.finished.then(() => { if (S.pending === cleanup) cleanup(); }).catch(() => {});
+  syncUI();
+}
+
+function buildHome() {
+  const home = $('#view-home');
+  if (home.dataset.built) return;
+  const ex = S.cat.exhibition || {};
+  home.innerHTML = `
+    <header class="home-head">
+      <div class="eyebrow">${esc(ex.subtitle)}</div>
+      <h1>${esc(ex.title)}</h1>
+      <p class="home-intro">${esc(ex.intro)}</p>
+    </header>
+    <div class="section-label">歌單</div>
+    <div class="album-list">
+      ${S.cat.albums.map(a => `
+        <div class="album-card" data-nohx="1" data-act="open-album" data-id="${esc(a.id)}" role="button" tabindex="0" style="--album:${esc(a.color)}">
+          <img src="${esc(media(a.cover))}" alt="" width="104" height="104" decoding="async">
+          <span class="album-card-text">
+            <span class="album-card-sub">${esc(a.subtitle)}</span>
+            <span class="album-card-title">${esc(a.title)}</span>
+            <span class="meta">${a.tracks.length} 首作品${totalSec(a) ? ` · ${Math.max(1, Math.round(totalSec(a) / 60))} 分鐘` : ''}</span>
+          </span>
+          ${ICON.chev}
+        </div>`).join('')}
+    </div>
+    <p class="foot">建議配戴耳機聆聽 · 請留意展場音量</p>`;
+  home.dataset.built = '1';
+  Haptics.arm(home);
+}
+
+function buildAlbum(al) {
+  const v = $('#view-album');
+  if (v.dataset.id === al.id) return;
+  v.dataset.id = al.id;
+  v.style.setProperty('--album', al.color || '');
+  v.innerHTML = `
+    <div class="album-topbar" style="--album:${esc(al.color)}">
+      <div class="icon-btn round-bg tap" data-act="back" role="button" tabindex="0" aria-label="返回">${ICON.back}</div>
+      <span class="tb-title">${esc(al.title)}</span>
+    </div>
+    <div class="album-hero">
+      <img class="album-hero-cover" src="${esc(media(al.cover))}" alt="" decoding="async">
+      <div class="album-sub">${esc(al.subtitle)}</div>
+      <h1>${esc(al.title)}</h1>
+      <p class="album-desc">${esc(al.description)}</p>
+      <div class="album-actions">
+        <span class="meta">${al.tracks.length} 首作品${totalSec(al) ? ` · ${Math.max(1, Math.round(totalSec(al) / 60))} 分鐘` : ''}</span>
+        <div class="play-big tap" data-act="play-album" role="button" tabindex="0" aria-label="播放歌單"></div>
+      </div>
+    </div>
+    <ol class="tracks">
+      ${al.tracks.map(t => `
+        <li><div class="track" data-nohx="1" data-act="play-track" data-track="${esc(t.id)}" role="button" tabindex="0">
+          <span class="track-thumb"><img src="${esc(media(t.cover))}" alt="" width="52" height="52" loading="lazy" decoding="async"><span class="eq"><i></i><i></i><i></i></span></span>
+          <span class="track-text"><span class="track-title">${esc(t.title)}</span><span class="track-artist">${esc(t.artist)}</span></span>
+          <span class="track-dur">${t.duration ? fmt(t.duration) : ''}</span>
+        </div></li>`).join('')}
+    </ol>`;
+  Haptics.arm(v);
+}
+window.addEventListener('scroll', () => {
+  const tb = $('#view-album .album-topbar'); if (!tb || $('#view-album').hidden) return;
+  tb.classList.toggle('solid', window.scrollY > 240);
+}, { passive: true });
+
+/* =========================================================
+   播放
+   ========================================================= */
+function load(al, tr, autoplay, dir = 0) {
+  const same = current() === tr;
+  S.album = al; S.index = al.tracks.indexOf(tr);
+  if (!same) { audio.src = media(tr.audio); audio.preload = 'auto'; }
+  fillPlayer(dir); setMediaSession(); syncUI();
+  const mini = $('#mini');
+  if (mini.hidden) { mini.hidden = false; void mini.offsetWidth; }   // 第一次出現：從底下滑上來
+  if (!S.playerOpen) mini.classList.remove('away');
+  document.body.classList.add('has-mini');
+  if (autoplay) play();
+}
+function play() { const p = audio.play(); if (p) p.catch(err => { if (err.name !== 'AbortError') toast('無法播放，請再點一次播放鍵'); syncUI(); }); }
+function toggle() { if (!current()) return; audio.paused ? play() : audio.pause(); }
+function step(dir) {
+  if (!S.album) return;
+  if (dir < 0 && audio.currentTime > 3) { audio.currentTime = 0; return; }
+  const i = S.index + dir;
+  if (i < 0 || i >= S.album.tracks.length) { if (dir < 0) audio.currentTime = 0; return; }
+  load(S.album, S.album.tracks[i], true, dir);
+  if (S.playerOpen) history.replaceState(history.state, '', `#/a/${S.album.id}/t/${current().id}`);
+}
+audio.addEventListener('ended', () => {
+  if (CONFIG.AUTO_NEXT && S.index < S.album.tracks.length - 1) step(1);
+  else { audio.currentTime = 0; syncUI(); }
+});
+audio.addEventListener('error', () => { if (audio.src) { toast('音檔載入失敗，請檢查網路'); syncUI(); } });
+['play','pause','playing','waiting','canplay','loadedmetadata'].forEach(ev => audio.addEventListener(ev, syncUI));
+audio.addEventListener('timeupdate', updateProgress);
+
+/* =========================================================
+   更新畫面
+   ========================================================= */
+function fillPlayer(dir = 0) {
+  const t = current(); if (!t) return;
+  const color = t.color || S.album.color || '';
+  $('#player').style.setProperty('--album', color);
+  $('#mini').style.setProperty('--album', color);
+  const img = $('#p-cover'), src = media(t.cover);
+  if (img.getAttribute('src') !== src) {
+    if (dir && S.playerOpen) {
+      // 換歌：封面往旁邊滑出去，新的從另一邊滑進來
+      const n = new Image(); n.src = src;
+      img.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${-dir * 35}%)`, opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' })
+        .finished.then(() => {
+          img.src = src;
+          img.animate([{ transform: `translateX(${dir * 35}%)`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+        });
+    } else img.src = src;
+  }
+  $('#p-album').textContent = S.album.title;
+  $('#p-title').textContent = t.title;
+  $('#p-artist').textContent = t.artist;
+  $('#p-artist2').textContent = t.artist;
+  for (const k of ['bio', 'concept', 'message']) { $(`#p-${k}`).textContent = t[k] || ''; $(`#c-${k}`).hidden = !t[k]; }
+  $('#m-cover').src = src;
+  $('#m-title').textContent = t.title;
+  $('#m-artist').textContent = t.artist;
+  const mt = $('#m-text'); mt.classList.remove('swap'); void mt.offsetWidth; mt.classList.add('swap');
+  if (!dir) $('#player-scroll').scrollTop = 0;
+  updateProgress();
+}
+document.querySelectorAll('[data-label]').forEach(h => h.textContent = LABELS[h.dataset.label]);
+
+function syncUI() {
+  const playing = !audio.paused && !audio.ended;
+  const loading = !!audio.src && !audio.paused && audio.readyState < 3;
+  document.body.classList.toggle('is-playing', playing);
+  setIcon($('#p-play'), playing ? 'pause' : 'play');
+  $('#p-play').classList.toggle('loading', loading);
+  setIcon($('#m-play'), playing ? 'pause' : 'play');
+  setIcon(document.querySelector('.play-big'), (playing && S.shownAlbum && S.shownAlbum === S.album) ? 'pause' : 'play');
+  const cur = current();
+  document.querySelectorAll('.track').forEach(el =>
+    el.classList.toggle('current', !!cur && S.shownAlbum === S.album && el.dataset.track === cur.id));
+}
+
+function paintProgress(r, label) {
+  const d = duration();
+  $('#m-bar').style.width = (r * 100) + '%';
+  $('#p-fill').style.width = (r * 100) + '%';
+  $('#p-knob').style.left = (r * 100) + '%';
+  $('#p-cur').textContent = fmt(r * d);
+  $('#p-dur').textContent = fmt(d);
+  $('#p-bar').setAttribute('aria-valuenow', Math.round(r * 100));
+  if (label) $('#m-artist').textContent = `${fmt(r * d)} / ${fmt(d)}`;
+}
+function updateProgress() {
+  if (!current() || S.scrubbing) return;
+  paintProgress(ratio());
+  const d = duration();
+  if ('mediaSession' in navigator && d && navigator.mediaSession.setPositionState) {
+    try { navigator.mediaSession.setPositionState({ duration: d, position: Math.min(audio.currentTime || 0, d), playbackRate: 1 }); } catch (_) {}
+  }
+}
+function seekTo(r) { const d = isFinite(audio.duration) ? audio.duration : 0; if (d) audio.currentTime = r * d; }
+
+/* 播放器的進度條：按哪裡跳哪裡，也可以拖 */
+(() => {
+  const bar = $('#p-bar'), track = bar.querySelector('.pbar-track');
+  let id = null;
+  const at = x => { const b = track.getBoundingClientRect(); return clamp((x - b.left) / b.width); };
+  bar.addEventListener('pointerdown', e => {
+    if (!current()) return;
+    id = e.pointerId; bar.setPointerCapture(id); bar.classList.add('active');
+    S.scrubbing = true; paintProgress(at(e.clientX));
+  });
+  bar.addEventListener('pointermove', e => { if (e.pointerId === id) paintProgress(at(e.clientX)); });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    seekTo(at(e.clientX)); id = null; bar.classList.remove('active');
+    S.scrubbing = false; Haptics.fire('light', e); updateProgress();
+  };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') audio.currentTime = Math.min(duration(), audio.currentTime + 5);
+    if (e.key === 'ArrowLeft') audio.currentTime = Math.max(0, audio.currentTime - 5);
+  });
+})();
+
+/* 迷你播放列：點一下開播放器／左右拖動調進度／往上滑開播放器 */
+(() => {
+  const mini = $('#mini');
+  let g = null;
+  mini.addEventListener('pointerdown', e => {
+    if (!current() || S.playerOpen) return;
+    g = { id: e.pointerId, x: e.clientX, y: e.clientY, mode: null, r0: ratio(), w: mini.clientWidth };
+  });
+  mini.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.mode) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        g.mode = 'scrub'; S.scrubbing = true; mini.classList.add('scrubbing');
+        try { mini.setPointerCapture(g.id); } catch (_) {}
+      } else if (dy < -12 && Math.abs(dy) > Math.abs(dx)) {
+        g.mode = 'up'; mini.classList.add('dragging');
+        try { mini.setPointerCapture(g.id); } catch (_) {}
+      }
+    }
+    if (g.mode === 'scrub') { g.r = clamp(g.r0 + dx / (g.w * 0.85)); paintProgress(g.r, true); }
+    if (g.mode === 'up') mini.style.transform = `translateY(${Math.max(dy, -80) * 0.6}px)`;
+  });
+  const end = e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dy = e.clientY - g.y;
+    if (g.mode) S.suppressClickUntil = Date.now() + 400;
+    if (g.mode === 'scrub') {
+      seekTo(g.r ?? g.r0); S.scrubbing = false; mini.classList.remove('scrubbing');
+      $('#m-artist').textContent = current()?.artist || ''; updateProgress(); Haptics.fire('light', e);
+    }
+    if (g.mode === 'up') {
+      mini.classList.remove('dragging'); mini.style.transform = '';
+      if (dy < -36) { Haptics.fire('light', e); nav(`#/a/${S.album.id}/t/${current().id}`); }
+    }
+    g = null;
+  };
+  mini.addEventListener('pointerup', end); mini.addEventListener('pointercancel', end);
+})();
+
+/* 鎖定畫面 / 控制中心 */
+function setMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  const t = current();
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: t.title, artist: t.artist, album: S.album.title,
+    artwork: [{ src: new URL(media(t.cover), location.href).href, sizes: '800x800', type: 'image/jpeg' }],
+  });
+}
+if ('mediaSession' in navigator) {
+  const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (_) {} };
+  h('play', play); h('pause', () => audio.pause());
+  h('previoustrack', () => step(-1)); h('nexttrack', () => step(1));
+  h('seekto', d => { if (d.seekTime != null) audio.currentTime = d.seekTime; });
+}
+
+/* =========================================================
+   播放器：由下往上推開、往下拉關閉
+   ========================================================= */
+function openPlayer(animate = true) {
+  if (S.playerOpen) return;
+  S.playerOpen = true;
+  const p = $('#player');
+  if (!animate) { p.classList.add('instant'); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('instant'))); }
+  p.style.transform = ''; p.classList.add('open'); p.setAttribute('aria-hidden', 'false');
+  const m = $('#mini'); m.classList.add('under'); m.style.opacity = '';
+  document.documentElement.classList.add('lock');
+}
+function closePlayer(animate = true) {
+  const m = $('#mini');
+  if (!S.playerOpen) { if (current()) m.classList.remove('away', 'under'); return; }
+  S.playerOpen = false;
+  const p = $('#player');
+  if (!animate) { p.classList.add('instant'); requestAnimationFrame(() => requestAnimationFrame(() => p.classList.remove('instant'))); }
+  p.classList.remove('open', 'dragging'); p.style.transform = ''; p.setAttribute('aria-hidden', 'true');
+  m.classList.remove('under', 'away'); m.style.opacity = '';
+  document.documentElement.classList.remove('lock');
+}
+(() => {
+  const sheet = $('#player'), sc = $('#player-scroll'), mini = $('#mini');
+  let y0 = null, dy = 0, t0 = 0;
+  sc.addEventListener('touchstart', e => {
+    if (e.target.closest('.pbar')) { y0 = null; return; }
+    y0 = sc.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; t0 = Date.now();
+  }, { passive: true });
+  sc.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 0) {
+      e.preventDefault(); sheet.classList.add('dragging'); sheet.style.transform = `translateY(${dy}px)`;
+      mini.classList.add('dragging'); mini.classList.remove('under'); mini.style.opacity = clamp(dy / 320);
+    } else { y0 = null; sheet.classList.remove('dragging'); sheet.style.transform = ''; mini.classList.remove('dragging'); mini.classList.add('under'); mini.style.opacity = ''; }
+  }, { passive: false });
+  sc.addEventListener('touchend', e => {
+    if (y0 === null) return;
+    sheet.classList.remove('dragging'); mini.classList.remove('dragging');
+    const fast = dy > 60 && dy / (Date.now() - t0) > 0.6;     // 快速往下甩也算
+    if (dy > 140 || fast) { Haptics.fire('light', e); goBack(`#/a/${S.album.id}`); }
+    else { sheet.style.transform = ''; mini.classList.add('under'); mini.style.opacity = ''; }
+    y0 = null;
+  });
+})();
+
+/* =========================================================
+   觸覺測試頁
+   ========================================================= */
+function showTest() {
+  const inFrame = (() => { try { return window.top !== window; } catch (_) { return true; } })();
+  $('#hx-env').innerHTML = [
+    `系統判斷：${Haptics.isIOS ? 'iOS / iPadOS' : '非 iOS'}`,
+    `支援 switch 開關：${'switch' in HTMLInputElement.prototype ? '是' : '否'}`,
+    `支援 vibrate：${typeof navigator.vibrate === 'function' ? '是' : '否'}`,
+    `在框架（iframe）裡：${inFrame ? '是（例如在 Claude 裡預覽）' : '否'}`,
+    `UA：${esc(navigator.userAgent)}`,
+  ].join('<br>');
+  Haptics.arm($('#hxtest'));
+}
+const hxLog = msg => { const l = $('#hx-log'); l.textContent = `${new Date().toLocaleTimeString()} ${msg}\n` + l.textContent; };
+$('#hx-real').addEventListener('change', () => hxLog('1 真開關：已撥動'));
+
+/* =========================================================
+   點擊（統一處理）
+   ========================================================= */
+/* =========================================================
+   分辨「點一下」和「滑動」
+   ‧ 手指移動超過 10px、或畫面有捲動 → 這次不算點擊
+   ‧ 列表正在慣性捲動時按下去 → 只是要讓它停下來，不算點擊
+   ‧ 按住超過 0.7 秒才放開 → 不算點擊
+   ‧ 列表的按下高亮延遲 90ms 才出現，滑動時就不會閃一下
+   ========================================================= */
+const G = { x: 0, y: 0, t: 0, moved: false, flingStop: false, lastScroll: 0, endAt: 0, el: null, timer: 0 };
+function unpress() { clearTimeout(G.timer); if (G.el) { G.el.classList.remove('pressed'); G.el = null; } }
+document.addEventListener('scroll', () => { G.lastScroll = Date.now(); if (G.t && !G.endAt) { G.moved = true; unpress(); } }, { capture: true, passive: true });
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  G.x = t.clientX; G.y = t.clientY; G.t = Date.now(); G.endAt = 0; G.moved = false;
+  G.flingStop = Date.now() - G.lastScroll < 120;
+  unpress();
+  const el = e.target.closest('.track, .album-card');
+  if (el && !G.flingStop) G.timer = setTimeout(() => { if (!G.moved) { el.classList.add('pressed'); G.el = el; } }, 90);
+}, { capture: true, passive: true });
+document.addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  if (Math.hypot(t.clientX - G.x, t.clientY - G.y) > 10) { G.moved = true; unpress(); }
+}, { capture: true, passive: true });
+document.addEventListener('touchend', () => { G.endAt = Date.now(); setTimeout(unpress, 160); }, { capture: true, passive: true });
+document.addEventListener('touchcancel', () => { G.endAt = Date.now(); G.moved = true; unpress(); }, { capture: true, passive: true });
+const notATap = () => G.endAt && Date.now() - G.endAt < 700 && (G.moved || G.flingStop || G.endAt - G.t > 700);
+
+document.addEventListener('click', e => {
+  if (Date.now() < S.suppressClickUntil) { e.preventDefault(); e.stopPropagation(); return; }
+  if (notATap()) { e.preventDefault(); e.stopPropagation(); return; }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  switch (el.dataset.act) {
+    case 'open-album': Haptics.fire('light', e); nav(`#/a/${el.dataset.id}`); break;
+    case 'back': Haptics.fire('light', e); goBack('#/'); break;
+    case 'play-track': {
+      // Spotify 邏輯：點別首 → 換歌、留在歌單頁；點「正在播的那首」→ 打開播放器
+      Haptics.fire('light', e);
+      const al = S.shownAlbum, tr = al.tracks.find(t => t.id === el.dataset.track);
+      if (current() === tr) { if (audio.paused) play(); nav(`#/a/${al.id}/t/${tr.id}`); }
+      else load(al, tr, true);
+      break;
+    }
+    case 'play-album': {
+      Haptics.fire('medium', e);
+      const al = S.shownAlbum;
+      if (S.album === al && current()) toggle(); else load(al, al.tracks[0], true);
+      break;
+    }
+    case 'toggle': Haptics.fire('medium', e); toggle(); break;
+    case 'prev': Haptics.fire('light', e); step(-1); break;
+    case 'next': Haptics.fire('light', e); step(1); break;
+    case 'open-player': Haptics.fire('light', e); if (current()) nav(`#/a/${S.album.id}/t/${current().id}`); break;
+    case 'close-player': Haptics.fire('light', e); goBack(`#/a/${S.album.id}`); break;
+    case 'hx-test': {
+      const m = el.dataset.m;
+      if (m === 'overlay') hxLog(e.target.classList.contains('hx') ? '2 透明開關：手指按到開關了' : '2 透明開關：沒按到開關（非 iOS 不會加）');
+      if (m === 'label') { Haptics.programmatic(); hxLog('3 程式點擊：已執行'); }
+      if (m === 'vibrate') { const ok = typeof navigator.vibrate === 'function' && navigator.vibrate(30); hxLog(`4 vibrate：${ok ? '已送出' : '這個瀏覽器不支援或被擋'}`); }
+      break;
+    }
+    case 'hx-close': history.replaceState({ d: 0 }, '', '#/'); render({ animate: false }); break;
+  }
+});
+// 鍵盤操作（role=button）
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-act]')) { e.preventDefault(); e.target.click(); }
+});
+document.addEventListener('touchstart', () => {}, { passive: true });
+
+boot();
+}
+</script>
+</body>
+</html>

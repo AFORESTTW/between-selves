@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "exhibition": {
+    "title": "我之間 Between Selves",
+    "subtitle": "聲音作品聆聽頁",
+    "intro": "",
+    "mediaBase": "./media/"
+  },
+  "albums": [
+    {
+      "id": "a1",
+      "title": "在喜之間",
+      "subtitle": "Between Joy",
+      "description": "",
+      "color": "#5c5a1c",
+      "cover": "covers/a1/album.jpg",
+      "tracks": [
+        {
+          "id": "t01",
+          "title": "散步",
+          "artist": "賴亞婕",
+          "duration": 174,
+          "audio": "audio/a1/t01.mp3",
+          "cover": "covers/a1/t01.jpg",
+          "bio": "目前就讀藝創系，喜歡用喜樂面對生命中的每件事情，因為知道天父的美意。我是轉系後才來到藝創的，所以在探索自己的生命軌跡時相信，沒有一步是沒有意義的！",
+          "concept": "情緒像是不可控的閥門，是生命的偵測器。面對不同處境時，選擇加上不同的濾鏡，用喜樂去解釋環境，用勇敢的行動去回應信心。",
+          "message": "選擇套上怎麼樣的濾鏡，就會如何解讀生命。希望大家可以套上喜樂的濾鏡，看看生命中的美好！"
+        },
+        {
+          "id": "t02",
+          "title": "黃昏的回望",
+          "artist": "莊采穎",
+          "duration": 227,
+          "audio": "audio/a1/t02.mp3",
+          "cover": "covers/a1/t02.jpg",
+          "bio": "",
+          "concept": "",
+          "message": ""
+        },
+        {
+          "id": "t03",
+          "title": "Quiet Afternoon",
+          "artist": "楊文宏",
+          "duration": 160,
+          "audio": "audio/a1/t03.mp3",
+          "cover": "covers/a1/t03.jpg",
+          "bio": "",
+          "concept": "",
+          "message": ""
+        },
+        {
+          "id": "t04",
+          "title": "背景",
+          "artist": "黃鈺培",
+          "duration": 160,
+          "audio": "audio/a1/t04.mp3",
+          "cover": "covers/a1/t04.jpg",
+          "bio": "",
+          "concept": "",
+          "message": "前景清晰的小黃花看似是畫面的主角，但真正想記錄下的其實是背景中聚在樹下的那群人。"
+        },
+        {
+          "id": "t05",
+          "title": "跟牆說早安",
+          "artist": "吳悠",
+          "duration": 211,
+          "audio": "audio/a1/t05.mp3",
+          "cover": "covers/a1/t05.jpg",
+          "bio": "",
+          "concept": "",
+          "message": ""
+        },
+        {
+          "id": "t06",
+          "title": "Every Summertime",
+          "artist": "王玉貞",
+          "duration": 208,
+          "audio": "audio/a1/t06.mp3",
+          "cover": "covers/a1/t06.jpg",
+          "bio": "王玉貞\n現為東華大學 藝術創意產業學系二年級學生\n也很喜歡音樂 常常耳機不離身",
+          "concept": "以夏天作為整體音樂的靈感來源，而夏天給人的印象通常是溫暖、明亮且充滿生命力的，所以整體的創作曲風也以這個方向為主。",
+          "message": "我想，夏天給人的感覺大多是溫暖且治癒的吧！希望這首歌能透過旋律與整體展覽空間相互呼應，營造出一種溫柔、放鬆的氛圍，讓觀者彷彿暫時放慢腳步，享受當下的美好。"
+        },
+        {
+          "id": "t07",
+          "title": "光",
+          "artist": "林羽婕",
+          "duration": 203,
+          "audio": "audio/a1/t07.mp3",
+          "cover": "covers/a1/t07.jpg",
+          "bio": "",
+          "concept": "",
+          "message": ""
+        },
+        {
+          "id": "t08",
+          "title": "自由",
+          "artist": "張瀞文",
+          "duration": 208,
+          "audio": "audio/a1/t08.mp3",
+          "cover": "covers/a1/t08.jpg",
+          "bio": "",
+          "concept": "",
+          "message": ""
+        },
+        {
+          "id": "t09",
+          "title": "山風",
+          "artist": "張貝伃",
+          "duration": 223,
+          "audio": "audio/a1/t09.mp3",
+          "cover": "covers/a1/t09.jpg",
+          "bio": "",
+          "concept": "在許多原住民文化裡，山、海、風與石頭不是單純的背景，而是有生命、有記憶的存在。這首曲子不用語言，而是想讓聽眾用耳朵去「聽見」自然，像是風穿過樹梢、腳步踩在土地上的聲音，回到一種安靜、不被打擾的狀態。",
+          "message": "人其實是自然的一部分，當生活節奏太快、太吵雜時，試著慢下來，重新感受土地與身體的連結。"
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "title": "在樂之間",
+      "subtitle": "Between Ease",
+      "description": "",
+      "color": "#2a4290",
+      "cover": "covers/a2/album.jpg",
+      "tracks": [
+        {
+          "id": "t01",
+          "title": "悠閒",
+          "artist": "余嘉恩",
+          "duration": 195,
+          "audio": "audio/a2/t01.mp3",
+          "cover": "covers/a2/t01.jpg",
+          "bio": "",
+          "concept": "",
+          "message": ""
+        },
+        {
+          "id": "t02",
+          "title": "Weaving the Narrative",
+          "artist": "蔡寧絢",
+          "duration": 177,
+          "audio": "audio/a2/t02.mp3",
+          "cover": "covers/a2/t02.jpg",
+          "bio": "",
+          "concept": "以太魯閣族織女與文化傳承為核心，透過極簡旋律與細膩的節奏呼應經緯線交織的意象，營造沉浸且富有人文氣息的展場氛圍，呈現傳統工藝與當代數位藝術的連結。",
+          "message": "有文化質感但不刻意民族化，避免刻板印象\n有空間感但不催眠，維持觀眾的注意力\n有藝術性但不過度抒情，避免搶走作品的焦點"
+        },
+        {
+          "id": "t03",
+          "title": "靜謐沉思",
+          "artist": "李育維",
+          "duration": 178,
+          "audio": "audio/a2/t03.mp3",
+          "cover": "covers/a2/t03.jpg",
+          "bio": "信藝術得永生",
+          "concept": "",
+          "message": ""
+        },
+        {
+          "id": "t04",
+          "title": "漸變",
+          "artist": "潘翊真",
+          "duration": 228,
+          "audio": "audio/a2/t04.mp3",
+          "cover": "covers/a2/t04.jpg",
+          "bio": "",
+          "concept": "",
+          "message": ""
+        },
+        {
+          "id": "t05",
+          "title": "一撇",
+          "artist": "許子寬",
+          "duration": 153,
+          "audio": "audio/a2/t05.mp3",
+          "cover": "covers/a2/t05.jpg",
+          "bio": "",
+          "concept": "",
+          "message": ""
+        }
+      ]
+    },
+    {
+      "id": "a3",
+      "title": "在哀之間",
+      "subtitle": "Between Sorrow",
+      "description": "",
+      "color": "#1f2b5c",
+      "cover": "covers/a3/album.jpg",
+      "tracks": [
+        {
+          "id": "t01",
+          "title": "Between the Moments",
+          "artist": "謝鎮宇",
+          "duration": 200,
+          "audio": "audio/a3/t01.mp3",
+          "cover": "covers/a3/t01.jpg",
+          "bio": "相信每個人都有不只一種樣貌，也相信情緒與記憶能成為創作的起點。透過不同形式記錄感受，將那些難以言說的想法轉化為作品，在創作中重新認識自己。",
+          "concept": "以「我之間 Between Selves」為核心，透過鋼琴、弦樂與氛圍電子音效，描繪人內心不同情緒與自我之間的交錯。將喜悅、憤怒、悲傷與平靜融入音樂，呈現記憶、時間與情感的流動，營造具有沉浸感的展覽聆聽體驗。",
+          "message": "希望透過音樂讓觀者感受到每個人內心都有不同的面貌，那些快樂、遺憾、矛盾與難以言說的情緒，都是構成自我的一部分。即使是不同的自己，也能在這些情緒之間，慢慢找到與自己相處的方式。"
+        },
+        {
+          "id": "t02",
+          "title": "哀",
+          "artist": "鄭莞柔",
+          "duration": 304,
+          "audio": "audio/a3/t02.mp3",
+          "cover": "covers/a3/t02.jpg",
+          "bio": "",
+          "concept": "把山間的溪水、霧氣，以及木頭敲擊的聲響織進極簡的 Lo-fi 節奏裡。以傳統織布機的律動為骨幹，再加入竹製口簧琴的幽微共鳴與深沉低音。",
+          "message": "作品想探討的是「時間的流逝」。圖片中沒有織布者，但織布機上未完的經緯與木梭，暗示著某種仍在延續的勞動記憶與生命軌跡。就像山澗的流水日復一日地沖刷，人與自然、傳統與現代的聲響也在一次次的往復交織中沉澱。"
+        },
+        {
+          "id": "t03",
+          "title": "餘溫",
+          "artist": "劉筱琪",
+          "duration": 135,
+          "audio": "audio/a3/t03.mp3",
+          "cover": "covers/a3/t03.jpg",
+          "bio": "一位即將畢業的大四生，面對人生重要的轉捩點，他似乎還沒準備好，彷彿還沒學會飛翔就要被鳥媽媽推下懸崖，一切都令他感到窒息與焦慮⋯⋯但，這樣的他卻仍然對夢想抱有希望，和一些相信⋯⋯「或許在努力一下就做得到；或許我沒有想像中那麼糟」，他這麼想著，想出了這首歌⋯⋯",
+          "concept": "我向AI輸入的指令是：一種悲傷的調性，卻不是完全的悲傷，而是在一種面對人生低谷的複雜情緒中，相信一切都會好起來的那種「揪心的盼望感」，有些無力，卻抱有希望。",
+          "message": "這首歌叫「餘溫」我認為光從兩個字，就能完全表達我在這首歌裡想詮釋的感受。在一種快令人窒息的消逝中，還有留有溫度，這就彷彿是這樣的世界裡最溫暖的存在，讓人繼續相信希望的存在，然後我們就不會放棄。"
+        },
+        {
+          "id": "t04",
+          "title": "瀞",
+          "artist": "郭品君",
+          "duration": 192,
+          "audio": "audio/a3/t04.mp3",
+          "cover": "covers/a3/t04.jpg",
+          "bio": "",
+          "concept": "",
+          "message": ""
+        }
+      ]
+    }
+  ]
+}
